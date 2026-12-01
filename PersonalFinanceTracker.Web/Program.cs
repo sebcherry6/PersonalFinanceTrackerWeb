@@ -279,7 +279,21 @@ app.UseWhen(
 
 app.UseSecurityHeaders();                    // CSP and friends (Security/SecurityHeadersMiddleware.cs)
 app.UseHttpsRedirection();
-app.UseStaticFiles();                        // wwwroot: css, js, images (public, no sign-in needed)
+// wwwroot: css, js, images, fonts (public, no sign-in needed).
+// Without cache headers the browser re-checks every file on every page, which delayed the CSS
+// and made pages flicker while clicking around. site.css and site.js are linked with
+// asp-append-version (?v=<hash>), so they can be cached "forever" - a new build changes the
+// hash. Everything else (fonts, images) gets a week.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        var versioned = ctx.Context.Request.Query.ContainsKey("v");
+        ctx.Context.Response.Headers.CacheControl = versioned
+            ? "public, max-age=31536000, immutable"
+            : "public, max-age=604800";
+    }
+});
 
 app.UseRouting();
 app.UseRateLimiter();                        // after routing, so [EnableRateLimiting] is visible

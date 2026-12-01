@@ -18,15 +18,17 @@
 
 /* 1. Tokens ----------------------------------------------------------------- */
 
-/* WebCherry brand fonts, served from wwwroot/fonts (run tools/get-fonts.ps1 once).
-   If the files aren't there yet, the font stacks below fall back to system fonts. */
-@font-face { font-family: "Space Grotesk"; font-weight: 500; font-display: swap; src: url("../fonts/space-grotesk-latin-500-normal.woff2") format("woff2"); }
-@font-face { font-family: "Space Grotesk"; font-weight: 700; font-display: swap; src: url("../fonts/space-grotesk-latin-700-normal.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("../fonts/inter-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url("../fonts/inter-latin-500-normal.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("../fonts/inter-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("../fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: swap; src: url("../fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+/* WebCherry brand fonts, committed in wwwroot/fonts (licences sit next to them).
+   Space Grotesk and Inter are variable fonts, so one file covers every weight I use.
+
+   font-display: optional stops the "text jumps" flicker when switching pages. The two main
+   fonts are preloaded in _Layout, so they're normally ready before the first paint; if one
+   isn't, that page just uses the system font and the next page gets the cached brand font,
+   instead of swapping fonts mid-page. */
+@font-face { font-family: "Space Grotesk"; font-weight: 300 700; font-display: optional; src: url("../fonts/space-grotesk-variable.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: optional; src: url("../fonts/inter-variable.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: optional; src: url("../fonts/jetbrains-mono-400.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: optional; src: url("../fonts/jetbrains-mono-500.woff2") format("woff2"); }
 
 /* Light variant of the WebCherry palette ("Light" or "Match device" on a light OS).
    The brand is dark-first; new accounts start on Dark. */
@@ -109,6 +111,24 @@
 
 html {
     -webkit-text-size-adjust: 100%;
+    /* Paint the page colour on <html> too, not just <body>. Without it the browser shows
+       its default canvas (white on a light OS) for a frame between pages - the flash you
+       get when clicking around in dark mode. */
+    background: var(--paper);
+}
+
+/* Page-to-page fade instead of a hard blank-and-redraw (Chrome, Edge, Safari 18.2+).
+   Browsers that don't support it just navigate normally. The sidebar gets its own name,
+   so it stays put while only the content cross-fades. */
+@view-transition {
+    navigation: auto;
+}
+
+.sidebar { view-transition-name: sidebar; }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 140ms;
 }
 
 body {
@@ -282,14 +302,21 @@ table td.num {
     padding: 2rem 1rem;
 }
 
+/* The card needs real inner padding - the brand layer below gives it a border and
+   background, and without padding the inputs and button sat right against the edge. */
 .auth-card {
     width: 100%;
-    max-width: 400px;
+    max-width: 440px;
+    padding: clamp(1.5rem, 5vw, 2.5rem);
 }
 
-.auth-card .brand { padding: 0; margin-bottom: 2rem; }
-.auth-card h1 { font-size: 1.75rem; }
-.auth-card .switch { margin-top: 1.5rem; color: var(--muted); }
+.auth-card .brand { padding: 0; margin-bottom: 1.75rem; }
+.auth-card h1 { font-size: 1.75rem; margin-bottom: 0.35rem; }
+.auth-card h1 + .muted { margin-bottom: 1.75rem; }
+.auth-card .field { margin-bottom: 1.25rem; }
+.auth-card .button--block { min-height: 3rem; margin-top: 0.5rem; font-size: 1rem; }
+.auth-card .switch { margin: 1.5rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--line); color: var(--muted); text-align: center; }
+.auth-card .switch a { color: var(--cherry); font-weight: 600; }
 
 /* 4. Components ----------------------------------------------------------------- */
 
@@ -454,14 +481,41 @@ table td.num {
 .validation-summary-errors ul { margin: 0 0 1rem; padding-left: 1.1rem; }
 .validation-summary-valid { display: none; }
 
-.check {
+/* ".field .check" (not just ".check") so it beats the ".field label" rule above, which was
+   turning the checkbox row into a bold block and knocking the tick box out of line. */
+.check,
+.field .check {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.6rem;
+    margin: 0;
     font-weight: 400;
+    font-size: 0.95rem;
+    cursor: pointer;
 }
 
-.check input { width: 1.1rem; height: 1.1rem; accent-color: var(--ink); }
+.check input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--cherry); }
+
+/* Password box with a Show/Hide button inside it (the button is added by site.js). */
+.password-wrap { position: relative; }
+.password-wrap .input { padding-right: 4.5rem; }
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.4rem;
+    transform: translateY(-50%);
+    min-height: 2rem;
+    padding: 0 0.6rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font: 500 0.8rem/1 var(--font-mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+.password-toggle:hover { color: var(--ink); background: var(--track); }
 
 .form-row {
     display: grid;
@@ -785,6 +839,9 @@ details.data-table summary { cursor: pointer; color: var(--muted); font-size: 0.
 
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) { animation: none !important; }
 }
 
 
@@ -794,26 +851,29 @@ details.data-table summary { cursor: pointer; color: var(--muted); font-size: 0.
 
 h1, h2, h3 { letter-spacing: -0.015em; font-weight: 700; }
 
-/* A faint grid and a cherry glow behind everything (dark theme only). */
+/* A faint grid and a cherry glow behind everything (dark theme only).
+   Painted on <html> so it covers the whole window, and not "fixed": a fixed background
+   makes the browser repaint the full page on every scroll and page load. */
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) body {
+    :root:not([data-theme="light"]) {
         background-image:
             radial-gradient(900px 520px at 85% -10%, rgba(227, 50, 85, 0.16), transparent 70%),
             linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
             linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
         background-size: auto, 48px 48px, 48px 48px;
-        background-attachment: fixed;
     }
 }
 
-:root[data-theme="dark"] body {
+:root[data-theme="dark"] {
     background-image:
         radial-gradient(900px 520px at 85% -10%, rgba(227, 50, 85, 0.16), transparent 70%),
         linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
         linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
     background-size: auto, 48px 48px, 48px 48px;
-    background-attachment: fixed;
 }
+
+/* Let the <html> background show through - body only sets the text colour and font. */
+body { background: transparent; }
 
 /* Brand lock-up: product name in Space Grotesk, "BY WEBCHERRY" in mono caps. */
 .brand__name { font-weight: 700; letter-spacing: -0.02em; }
@@ -826,7 +886,9 @@ h1, h2, h3 { letter-spacing: -0.015em; font-weight: 700; }
     margin-top: 0.2rem;
 }
 
-.sidebar { background: color-mix(in srgb, var(--panel) 70%, transparent); backdrop-filter: blur(8px); }
+/* Solid tint rather than backdrop-filter: blur(). The blur sat on a sticky element over a
+   patterned background, so the browser re-blurred it on every scroll and page load. */
+.sidebar { background: color-mix(in srgb, var(--panel) 72%, var(--paper)); }
 
 .nav a[aria-current="page"] {
     background: color-mix(in srgb, var(--cherry) 10%, transparent);

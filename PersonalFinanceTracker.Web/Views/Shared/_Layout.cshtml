@@ -13,6 +13,9 @@
     var nav = ViewData["Nav"] as string;
     // null removes the attribute entirely, which means "follow the OS setting".
     string? theme = Prefs.Theme == "system" ? null : Prefs.Theme;
+    // Tell the browser the real scheme up front. With "dark light" a dark-themed page on a
+    // light OS flashed white between pages, before site.css had loaded.
+    var colorScheme = theme ?? "dark light";
     string? Current(string key) => nav == key ? "page" : null;
 }
 <!DOCTYPE html>
@@ -20,11 +23,15 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="color-scheme" content="@colorScheme" />
     <meta name="theme-color" content="#101115" />
     <meta name="referrer" content="same-origin" />
     <title>@(ViewData["Title"] is string t ? $"{t} – FinanceTracker" : "FinanceTracker by WebCherry")</title>
     <link rel="icon" href="~/img/webcherry-mark.svg" type="image/svg+xml" />
+    @* Fetch the two main brand fonts alongside the CSS, so they're ready before the first paint.
+       crossorigin is required for font preloads, even from our own site. *@
+    <link rel="preload" href="~/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="~/fonts/space-grotesk-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <script src="~/js/site.js" asp-append-version="true" defer></script>
 </head>
