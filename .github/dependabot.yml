@@ -1,15 +1,48 @@
 # Weekly pull requests for outdated or vulnerable dependencies.
+#
+# Related packages are grouped so they arrive as one PR. Separate PRs for the ASP.NET Core
+# and EF Core packages edited neighbouring lines of the same .csproj and conflicted with
+# each other as soon as one was merged.
+#
+# The app stays on .NET 10 (LTS, supported until November 2028). .NET 11 is an STS release,
+# so major-version bumps of the .NET packages and Docker images are ignored here. Moving to
+# a new .NET version is a deliberate upgrade: TargetFramework, packages and both Docker
+# images change together. A net10.0 app won't start on the aspnet:11.0 runtime image.
 version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
     schedule:
       interval: weekly
+    groups:
+      aspnetcore-and-efcore:
+        patterns:
+          - "Microsoft.AspNetCore.*"
+          - "Microsoft.EntityFrameworkCore*"
+      testing:
+        patterns:
+          - "Microsoft.NET.Test.Sdk"
+          - "xunit*"
+    ignore:
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "dotnet/sdk"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet/aspnet"
+        update-types: ["version-update:semver-major"]
