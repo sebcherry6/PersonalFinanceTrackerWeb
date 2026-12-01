@@ -62,4 +62,40 @@
         radios.forEach(function (r) { r.addEventListener("change", sync); });
         sync();
     }
+
+    // 5. "Show / Hide" button inside password boxes, so a long passphrase can be checked
+    //    before signing in. Added here rather than in the markup so the field still works
+    //    exactly as normal if JavaScript is off.
+    document.querySelectorAll("input[type=password].input").forEach(function (input) {
+        var wrap = document.createElement("div");
+        wrap.className = "password-wrap";
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+
+        var toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "password-toggle";
+        toggle.textContent = "Show";
+        toggle.setAttribute("aria-controls", input.id);
+        toggle.setAttribute("aria-pressed", "false");
+        toggle.setAttribute("aria-label", "Show password");
+        wrap.appendChild(toggle);
+
+        toggle.addEventListener("click", function () {
+            var showing = input.type === "text";
+            input.type = showing ? "password" : "text";
+            toggle.textContent = showing ? "Show" : "Hide";
+            toggle.setAttribute("aria-pressed", showing ? "false" : "true");
+            toggle.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+            input.focus();
+        });
+    });
+
+    // Put the password back to hidden before the form is sent, so browsers don't offer to
+    // remember it as plain text and it isn't left visible if the page is restored.
+    document.addEventListener("submit", function (event) {
+        event.target.querySelectorAll(".password-wrap input[type=text]").forEach(function (input) {
+            input.type = "password";
+        });
+    }, true);
 })();

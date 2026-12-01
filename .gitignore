@@ -10,8 +10,7 @@ tools/
 *.suo
 
 # Local database and keys - real user data, never commit it.
-# (A fresh, empty App_Data/finance.db is included in the project zip; the app also
-#  creates it automatically on first run.)
+# The app creates App_Data/finance.db automatically on first run.
 *.db
 *.db-shm
 *.db-wal
@@ -25,3 +24,6 @@ appsettings.*.local.json
 *.log
 .DS_Store
 Thumbs.db
+
+# My own developer notes - stay on my machine
+instructions.md
